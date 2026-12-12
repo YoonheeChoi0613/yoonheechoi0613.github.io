@@ -7,6 +7,9 @@ format:
     toc: true
     code-fold: true
     code-summary: "Show R code"
+execute:
+  echo: true
+  message: false
 ---
 
 ## 0. Setup
