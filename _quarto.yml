@@ -30,11 +30,7 @@ website:
           - text: Assignment 7
             href: assign07.qmd
           - text: Assignment 8
-            href: assign08.qmd
-          - text: Assignment 9
-            href: assign09.qmd
-          - text: Assignment 10
-            href: assign10.qmd     
+            href: assign08.qmd    
     right:
       - icon: github
         href: https://github.com/YoonheeChoi0613

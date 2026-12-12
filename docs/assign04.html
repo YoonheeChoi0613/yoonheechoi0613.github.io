@@ -177,14 +177,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="dropdown-item" href="./assign08.html">
  <span class="dropdown-text">Assignment 8</span></a>
   </li>  
-        <li>
-    <a class="dropdown-item" href="./assign09.html">
- <span class="dropdown-text">Assignment 9</span></a>
-  </li>  
-        <li>
-    <a class="dropdown-item" href="./assign10.html">
- <span class="dropdown-text">Assignment 10</span></a>
-  </li>  
     </ul>
   </li>
 </ul>
@@ -400,9 +392,9 @@ Columns: 8
 $ `Country(as recognized by the UN)` &lt;chr&gt; "Country(as recognized by the UN)",…
 $ Continent                          &lt;chr&gt; "Continent", "Continent", "Asia", "…
 $ `Foreign exchange reserves`        &lt;chr&gt; "Including gold", "US$ million", "3…
-$ `Foreign exchange reserves`        &lt;chr&gt; "Including gold", "Change", "4,299"…
+$ `Foreign exchange reserves`        &lt;chr&gt; "Including gold", "Change", "11,864…
 $ `Foreign exchange reserves`        &lt;chr&gt; "Excluding gold", "US$ million", "3…
-$ `Foreign exchange reserves`        &lt;chr&gt; "Excluding gold", "Change", "115,49…
+$ `Foreign exchange reserves`        &lt;chr&gt; "Excluding gold", "Change", "5,242"…
 $ `Last reporteddate`                &lt;chr&gt; "Last reporteddate", "Last reported…
 $ Ref.                               &lt;chr&gt; "Ref.", "Ref.", "[3]", "[4]", "[5]"…</code></pre>
 </div>
@@ -497,11 +489,11 @@ $ Total               &lt;chr&gt; "11,610.77", "11,737.76", "11,656.82", "11,824
 <pre><code># A tibble: 6 × 4
   country     continent   including_gold_usd_million last_reported_date
   &lt;chr&gt;       &lt;chr&gt;                            &lt;dbl&gt; &lt;date&gt;            
-1 China       Asia                           3854885 2026-08-01        
+1 China       Asia                           3777561 2026-10-30        
 2 Japan       Asia                           1287470 2026-06-30        
 3 Switzerland Europe                          939140 2026-06-30        
-4 Russia      Europe/Asia                     761200 2026-08-21        
-5 India       Asia                            734606 2026-10-09        
+4 India       Asia                            705342 2026-11-20        
+5 Russia      Europe/Asia                     699400 2026-11-20        
 6 Taiwan      Asia                            597150 2026-06-30        </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(reserves_clean<span class="sc">$</span>last_reported_date))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -554,7 +546,7 @@ $ iso3c          &lt;chr&gt; "AFG", "AFG", "AFG", "AFG", "AFG", "AFG", "AFG", "A
 $ year           &lt;int&gt; 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2…
 $ FI.RES.TOTL.CD &lt;dbl&gt; NA, NA, NA, NA, 9748946327, 8497655795, 8206682106, 809…
 $ status         &lt;chr&gt; "", "", "", "", "", "", "", "", "", "", "", "", "", "",…
-$ lastupdated    &lt;chr&gt; "2026-10-08", "2026-10-08", "2026-10-08", "2026-10-08",…
+$ lastupdated    &lt;chr&gt; "2026-11-11", "2026-11-11", "2026-11-11", "2026-11-11",…
 $ region         &lt;chr&gt; "Middle East, North Africa, Afghanistan &amp; Pakistan", "M…
 $ capital        &lt;chr&gt; "Kabul", "Kabul", "Kabul", "Kabul", "Kabul", "Kabul", "…
 $ longitude      &lt;chr&gt; "69.1761", "69.1761", "69.1761", "69.1761", "69.1761", …
@@ -565,12 +557,12 @@ $ lending        &lt;chr&gt; "IDA", "IDA", "IDA", "IDA", "IDA", "IDA", "IDA", "I
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(reserves_api)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>      country iso2c iso3c year FI.RES.TOTL.CD status lastupdated
-1 Afghanistan    AF   AFG 2024             NA         2026-10-08
-2 Afghanistan    AF   AFG 2023             NA         2026-10-08
-3 Afghanistan    AF   AFG 2022             NA         2026-10-08
-4 Afghanistan    AF   AFG 2021             NA         2026-10-08
-5 Afghanistan    AF   AFG 2020     9748946327         2026-10-08
-6 Afghanistan    AF   AFG 2019     8497655795         2026-10-08
+1 Afghanistan    AF   AFG 2024             NA         2026-11-11
+2 Afghanistan    AF   AFG 2023             NA         2026-11-11
+3 Afghanistan    AF   AFG 2022             NA         2026-11-11
+4 Afghanistan    AF   AFG 2021             NA         2026-11-11
+5 Afghanistan    AF   AFG 2020     9748946327         2026-11-11
+6 Afghanistan    AF   AFG 2019     8497655795         2026-11-11
                                              region capital longitude latitude
 1 Middle East, North Africa, Afghanistan &amp; Pakistan   Kabul   69.1761  34.5228
 2 Middle East, North Africa, Afghanistan &amp; Pakistan   Kabul   69.1761  34.5228
@@ -633,9 +625,9 @@ $ lending        &lt;chr&gt; "IDA", "IDA", "IDA", "IDA", "IDA", "IDA", "IDA", "I
    country      including_gold_usd_m…¹ last_reported_date wb_usd_million wb_year
    &lt;chr&gt;                         &lt;dbl&gt; &lt;date&gt;                      &lt;dbl&gt;   &lt;int&gt;
  1 United Stat…                 253767 2025-08-22                910037.    2024
- 2 China                       3854885 2026-08-01               3456025.    2024
- 3 India                        734606 2026-10-09                643043.    2024
- 4 Thailand                     300180 2026-07-01                236934.    2024
+ 2 China                       3777561 2026-10-30               3456025.    2024
+ 3 Thailand                     300180 2026-07-01                236934.    2024
+ 4 India                        705342 2026-11-20                643043.    2024
  5 Japan                       1287470 2026-06-30               1230667.    2024
  6 Netherlands                  125451 2024-03-01                 79130.    2024
  7 Singapore                    426830 2026-06-30                383946.    2024

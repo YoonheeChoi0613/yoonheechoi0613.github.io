@@ -1,106 +1,1061 @@
 ---
-title: "Assignment 5"
-subtitle: "Government data API"
+title: "Assignment 8"
+subtitle: "Record Linkage"
 author: "Yoonhee Choi"
 format: html
 ---
 
-## 1. Searching for Documents on the GovInfo Website
+## 0. Setup
 
-### 1.a. Search Criteria
+```{r}
+#| label: setup
+library(tidyverse)
+library(stringdist)
+library(phonics)
+library(data.table)
+library(logger)
+print(packageVersion("stringdist"))
 
-I searched the GovInfo website for hearings of the Senate Committee on Foreign Relations and sorted the results from newest to oldest.
-
-- **Collection:** Congressional Hearings (CHRG)
-- **Committee:** Foreign Relations
-- **Chamber:** Senate
-- **Sort order:** Date New to Old
-- **Query string:** `collection:CHRG AND committee:"Foreign Relations" AND chamber:senate`
-- **Export format:** CSV
-- **Date retrieved:** October 26, 2026
-
-### 1.b. First Ten Search Results
-
-The first ten results from the website search were:
-
-1. `CHRG-119shrg63909` — *Arms Control and Transforming International Security Functions at the State Department*
-2. `CHRG-119shrg63707` — *A Pathway to European Energy Security*
-3. `CHRG-119shrg64059` — *Countering Terrorism in North Africa: Opportunities and Challenges*
-4. `CHRG-119shrg63168` — *Maritime Security in Africa: Assessing Threats to Commercial Diplomacy and National Security Interests*
-5. `CHRG-119shrg62398` — *Combating the People's Republic of China's Illegal, Coercive, Aggressive, and Deceptive Behavior in the Indo-Pacific*
-6. `CHRG-119shrg62961` — *The Future of U.S. Black Sea Strategy*
-7. `CHRG-119shrg61656` — *The Status of Democracy and Human Rights in Hong Kong, Five Years After the PRC's Judicial Takeover*
-8. `CHRG-119shrg61565` — *NATO Summit 2025: An Assessment of Transatlantic Security Cooperation*
-9. `CHRG-119shrg60820` — *East Africa & the Horn: At a Turning Point or Breaking Point?*
-10. `CHRG-119shrg60819` — *Shared Threats: Indo Pacific Alliances and Burden Sharing in Today's Geopolitical Environment*
-
-## 2. Searching with the GovInfo API
-
-### 2.a. API Query
-
-I used the assignment's example query to search the Congressional Hearings collection:
-
-```text
-collection:(CHRG) AND "Committee on Foreign Relations"
+log_threshold(WARN)
 ```
 
-The search request used a page size of 100 and sorted results by publication date in descending order. I selected the first ten results for download.
+## 1. Reading responses
 
-### 2.b. Package Metadata and Pagination
+**What does Fellegi–Sunter estimate?** The model estimates how likely a pattern of agreement is among true matches and among unrelated pairs. Their likelihood ratio measures the evidence for a match, whereas the workshop assigns fixed weights without estimating those probabilities.
 
-For each package ID, I requested `/packages/{packageId}/summary` to retrieve the package metadata and available download links. The search response also included an `offsetMark`, which can be sent with another request to retrieve the next page of results. The process can continue until a response returns no results.
+**Why distinguish records with a unique ID?** [Enamorado, Fifield, and Imai (2019)](https://imai.fas.harvard.edu/research/files/linkage.pdf) explain that a reliable identifier shared across files can establish a direct link. Without one, the researcher must infer identity from fields that can contain errors or coincide by chance, as discussed in [Foster et al. (2020), chapter 3](https://textbook.coleridgeinitiative.org/chap-link.html).
 
-## 3. Downloading and Comparing the Documents
+## 2. Build
 
-### 3.a. Downloading the Documents
+### 2a. How record errors affect linkage
 
-I downloaded the ZIP files for the ten API search results and saved them in the `files` folder inside my working directory. I kept a download log containing each package ID, title, and download status. All ten documents in the log have the status `Downloaded`.
+I reset the random seed to 42 for each run and varied the share of true pairs selected for a name or birth date error. I kept the workshop’s three deterministic rules and scoring weights fixed. For the remaining pairs, I accepted scores above 0.95 and excluded pairs flagged for review.
 
-### 3.b. Comparing the Website and API Results
+```{r}
+#| label: workshop-functions
+create_trs_data <- function(n = 500) {
+  
+  first_names <- c("John", "Maria", "Robert", "Jennifer", "Michael", "Sarah",
+                   "David", "Patricia", "James", "Linda", "Daniel", "Barbara")
+  last_names <- c("Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia",
+                  "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez")
+  
+  trs <- tibble(
+    record_id = paste0("TRS_", 1:n),
+    first_name = sample(first_names, n, replace = TRUE),
+    last_name = sample(last_names, n, replace = TRUE),
+    dob = sample(seq(as.Date("1950-01-01"), as.Date("1985-12-31"), by = "day"), n),
+    years_service = sample(5:40, n, replace = TRUE),
+    salary_group = sample(c("Elementary", "Secondary", "Administration"), n, replace = TRUE),
+    retirement_date = NA_Date_
+  ) %>%
+    mutate(
+      # Some retirements for older employees
+      retirement_date = case_when(
+        years_service > 30 ~ as.Date(paste0(2020 + sample(0:4, n, replace = TRUE), 
+                                              "-", 
+                                              sample(1:12, n, replace = TRUE, prob = rep(1/12, 12)),
+                                              "-01")),
+        TRUE ~ NA_Date_
+      )
+    )
+  
+  return(trs)
+}
 
-The website and API searches returned six of the same package IDs:
+# Create Education Agency Data (TEA - Texas Education Agency)
+create_tea_data <- function(trs, n = 500, num_matches = 100, corruption_rate = 0.2) {
+  
+  first_names <- c("John", "Maria", "Robert", "Jennifer", "Michael", "Sarah",
+                   "David", "Patricia", "James", "Linda", "Daniel", "Barbara",
+                   "Jon", "Mary", "Rob", "Jen", "Mike", "Sara")  # Include variations
+  last_names <- c("Smith", "Smithe", "Smyth", "Johnson", "Jonson", "Williams", 
+                  "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", 
+                  "Martinez", "Hernandez", "Lopez", "Sanchez")
+  
+  tea <- tibble(
+    record_id = paste0("TEA_", 1:n),
+    first_name = sample(first_names, n, replace = TRUE),
+    last_name = sample(last_names, n, replace = TRUE),
+    dob = sample(seq(as.Date("1950-01-01"), as.Date("1985-12-31"), by = "day"), n),
+    certification = sample(c("Science", "Math", "English", "Social Studies", "Special Ed"), n, replace = TRUE),
+    school_district = sample(paste0("District_", 1:50), n, replace = TRUE),
+    hire_date = sample(seq(as.Date("1990-01-01"), as.Date("2020-12-31"), by = "day"), n)
+  )
+  
+  # Make the first num_matches TEA records true matches of TRS_1..TRS_num_matches.
+  # The remaining TEA records are unrelated people (true non-matches).
+  tea$first_name[1:num_matches] <- trs$first_name[1:num_matches]
+  tea$last_name[1:num_matches] <- trs$last_name[1:num_matches]
+  tea$dob[1:num_matches] <- trs$dob[1:num_matches]
 
-- `CHRG-119shrg63909`
-- `CHRG-119shrg63707`
-- `CHRG-119shrg64059`
-- `CHRG-119shrg61565`
-- `CHRG-119shrg60820`
-- `CHRG-119shrg60819`
+  # Introduce data quality issues in the matched records only
+  # A configurable fraction of matched records have corruption or variation
+  corruption_indices <- sample(1:num_matches, size = round(num_matches * corruption_rate), replace = FALSE)
+  
+  for (idx in corruption_indices) {
+    flip <- sample(1:3, 1)
+    
+    if (flip == 1) {
+      # Introduce name variation
+      tea$first_name[idx] <- abbreviate(tea$first_name[idx], minlength = 3)
+    } else if (flip == 2) {
+      # Introduce small typo in last name
+      last_chars <- nchar(tea$last_name[idx])
+      if (last_chars > 1) {
+        typo_pos <- sample(1:last_chars, 1)
+        wrong_char <- sample(letters[!(letters %in% unlist(strsplit(tea$last_name[idx], "")))], 1)
+        tea$last_name[idx] <- paste0(
+          substr(tea$last_name[idx], 1, typo_pos - 1),
+          wrong_char,
+          substr(tea$last_name[idx], typo_pos + 1, last_chars)
+        )
+      }
+    } else {
+      # Shift DOB slightly (data entry error)
+      tea$dob[idx] <- tea$dob[idx] + sample(c(-1, 1), 1)
+    }
+  }
+  
+  return(tea)
+}
 
-The four results found only in the website search were:
+# Create a subset of KNOWN matches for validation
+create_validation_set <- function(trs, tea, num_matches = 100) {
+  
+  # Take first 100 records from TRS
+  trs_subset <- trs %>% slice(1:num_matches)
+  
+  # These are the "true" matches in TEA
+  true_matches <- tea %>%
+    slice(1:num_matches) %>%
+    rename_with(~paste0("tea_", .), everything()) %>%
+    rename(tea_record_id = tea_record_id)
+  
+  # Create ground truth
+  validation <- tibble(
+    trs_record_id = trs_subset$record_id,
+    tea_record_id = true_matches$tea_record_id,
+    is_match = TRUE
+  )
+  
+  return(validation)
+}
+standardize_names <- function(name) {
+  name %>%
+    tolower() %>%              # Convert to lowercase
+    str_trim() %>%             # Remove leading/trailing whitespace
+    str_squish() %>%           # Remove extra internal whitespace
+    str_replace_all("[^a-z ]", "")  # Remove punctuation/special characters
+}
 
-- `CHRG-119shrg63168`
-- `CHRG-119shrg62398`
-- `CHRG-119shrg62961`
-- `CHRG-119shrg61656`
+standardize_date <- function(date_col) {
+  as.Date(date_col)
+}
 
-The four results found only in the API search were:
+deterministic_linkage <- function(data_a, data_b, 
+                                  id_col_a = "record_id", 
+                                  id_col_b = "record_id") {
+  
+  log_info("Starting deterministic linkage...")
+  
+  matches <- tibble()
+  remaining_a <- data_a
+  remaining_b <- data_b
+  
+  # RULE 1: Exact match on last name + first name + DOB
+  # (Highest confidence)
+  log_info("Applying Rule 1: Last name + First name + DOB")
+  
+  rule1 <- remaining_a %>%
+    inner_join(
+      remaining_b,
+      by = c("last_name_std" = "last_name_std",
+             "first_name_std" = "first_name_std",
+             "dob_std" = "dob_std"),
+      suffix = c("_a", "_b")
+    ) %>%
+    mutate(
+      rule_applied = "Rule_1_FullName_DOB",
+      confidence = 0.99
+    ) %>%
+    select(!!sym(paste0(id_col_a, "_a")), 
+           !!sym(paste0(id_col_b, "_b")), 
+           rule_applied, confidence)
+  
+  matches <- bind_rows(matches, rule1)
+  
+  # Remove matched records
+  # Matched IDs come back as record_id_a / record_id_b (from the suffixes)
+  remaining_a <- anti_join(remaining_a, rule1, by = setNames("record_id_a", id_col_a))
+  remaining_b <- anti_join(remaining_b, rule1, by = setNames("record_id_b", id_col_b))
+  
+  log_info(paste("Rule 1 found", nrow(rule1), "matches"))
+  
+  # RULE 2: Last name + First name initial + DOB
+  # (For records where first name varies slightly)
+  log_info("Applying Rule 2: Last name + First initial + DOB")
+  
+  rule2 <- remaining_a %>%
+    inner_join(
+      remaining_b,
+      by = c("last_name_std" = "last_name_std",
+             "first_initial" = "first_initial",
+             "dob_std" = "dob_std"),
+      suffix = c("_a", "_b")
+    ) %>%
+    mutate(
+      rule_applied = "Rule_2_LastName_Initial_DOB",
+      confidence = 0.95
+    ) %>%
+    select(record_id_a, record_id_b, rule_applied, confidence)
 
-- `CHRG-119shrg60060`
-- `CHRG-119shrg60032`
-- `CHRG-119shrg61202`
-- `CHRG-119shrg59893`
+  matches <- bind_rows(matches, rule2)
+  remaining_a <- anti_join(remaining_a, rule2, by = setNames("record_id_a", id_col_a))
+  remaining_b <- anti_join(remaining_b, rule2, by = setNames("record_id_b", id_col_b))
+  
+  log_info(paste("Rule 2 found", nrow(rule2), "matches"))
+  
+  # RULE 3: Last name + First name + DOB within 1 day
+  # (For data entry errors on DOB)
+  log_info("Applying Rule 3: Last name + First name + DOB (±1 day)")
+  
+  rule3 <- remaining_a %>%
+    cross_join(remaining_b, suffix = c("_a", "_b")) %>%
+    filter(
+      last_name_std_a == last_name_std_b,
+      first_name_std_a == first_name_std_b,
+      abs(as.numeric(difftime(dob_std_a, dob_std_b, units = "days"))) <= 1
+    ) %>%
+    select(record_id_a, record_id_b) %>%
+    mutate(
+      rule_applied = "Rule_3_DOBFlex",
+      confidence = 0.90
+    )
 
-The two lists differed because the searches used different query fields and search methods. The website query specified the committee and chamber, while the API query searched for the phrase “Committee on Foreign Relations” within the CHRG collection. As a result, the API search could return a document that mentioned the phrase without being a hearing of that committee. For example, the API-only result `CHRG-119shrg61202` is a hearing about illicit drug trafficking from the Senate Committee on Commerce, Science, and Transportation.
+  if (nrow(rule3) > 0) {
+    # Remove duplicates (keep first match only)
+    rule3 <- rule3 %>% distinct(record_id_a, .keep_all = TRUE)
+    matches <- bind_rows(matches, rule3)
+    remaining_a <- anti_join(remaining_a, rule3, by = setNames("record_id_a", id_col_a))
+    remaining_b <- anti_join(remaining_b, rule3, by = setNames("record_id_b", id_col_b))
+  }
+  
+  log_info(paste("Rule 3 found", nrow(rule3), "matches"))
+  
+  result <- list(
+    matches = matches,
+    remaining_a = remaining_a,
+    remaining_b = remaining_b,
+    summary = tibble(
+      Rule = c("Rule 1", "Rule 2", "Rule 3"),
+      Matches = c(nrow(rule1), nrow(rule2), nrow(rule3))
+    )
+  )
+  
+  return(result)
+}
+assess_linkage_quality <- function(all_matches, validation_set) {
+  
+  log_info("Assessing linkage quality against validation set...")
+  
+  # Convert to comparable format
+  our_matches <- all_matches %>%
+    mutate(our_match = 1) %>%
+    select(trs_record_id, tea_record_id, our_match)
+  
+  true_matches <- validation_set %>%
+    rename(trs_record_id = trs_record_id, 
+           tea_record_id = tea_record_id) %>%
+    mutate(true_match = 1) %>%
+    select(trs_record_id, tea_record_id, true_match)
+  
+  # Full outer join to get all possibilities
+  assessment <- true_matches %>%
+    full_join(our_matches, 
+              by = c("trs_record_id", "tea_record_id")) %>%
+    mutate(
+      true_match = replace_na(true_match, 0),
+      our_match = replace_na(our_match, 0)
+    )
+  
+  # Calculate metrics
+  tp <- sum(assessment$true_match == 1 & assessment$our_match == 1)  # True positives
+  fp <- sum(assessment$true_match == 0 & assessment$our_match == 1)  # False positives
+  fn <- sum(assessment$true_match == 1 & assessment$our_match == 0)  # False negatives
+  tn <- sum(assessment$true_match == 0 & assessment$our_match == 0)  # True negatives
+  
+  precision <- if (tp + fp > 0) tp / (tp + fp) else NA_real_
+  recall <- if (tp + fn > 0) tp / (tp + fn) else NA_real_
+  f1 <- if (!is.na(precision) & !is.na(recall) & precision + recall > 0) {
+    2 * (precision * recall) / (precision + recall)
+  } else {
+    NA_real_
+  }
+  
+  accuracy <- (tp + tn) / nrow(assessment)
+  
+  results <- list(
+    metrics = tibble(
+      Metric = c("Precision", "Recall", "F1-Score", "Accuracy"),
+      Value = c(precision, recall, f1, accuracy),
+      Interpretation = c(
+        "Of matches we made, what % were correct?",
+        "Of all true matches, what % did we find?",
+        "Harmonic mean of precision and recall",
+        "What % of all decisions were correct?"
+      )
+    ),
+    confusion_matrix = tibble(
+      Metric = c("True Positives", "False Positives", "False Negatives", "True Negatives"),
+      Count = c(tp, fp, fn, tn)
+    ),
+    detailed = assessment
+  )
+  
+  return(results)
+}
+```
 
-### 3.c. Download Log
+```{r}
+#| label: compare-rates
+clean_records <- function(x) {
+  x %>% mutate(
+    first_name_std = standardize_names(first_name),
+    last_name_std = standardize_names(last_name),
+    first_initial = substr(first_name_std, 1, 1),
+    dob_std = standardize_date(dob)
+  )
+}
 
-I kept the download log with the package IDs, titles, and download statuses. The log provides a record of which documents the API script attempted to download and whether each download succeeded.
+run_linkage <- function(rate) {
+  set.seed(42)
+  trs <- create_trs_data(500)
+  tea <- create_tea_data(trs, n = 500, num_matches = 100, corruption_rate = rate)
+  key <- create_validation_set(trs, tea, num_matches = 100)
+  stopifnot(nrow(key) == 100)
+  det <- deterministic_linkage(clean_records(trs), clean_records(tea))
+  a <- det$remaining_a
+  b <- det$remaining_b
 
-## 4. Evaluating the Downloaded Documents
+  # Score every remaining pair using the workshop weights.
+  auto <- expand_grid(i = seq_len(nrow(a)), j = seq_len(nrow(b))) %>%
+    mutate(
+      last_sim = 1 - stringdist(a$last_name_std[i], b$last_name_std[j], method = "jw"),
+      first_sim = 1 - stringdist(a$first_name_std[i], b$first_name_std[j], method = "jw"),
+      days = abs(as.numeric(a$dob_std[i]) - as.numeric(b$dob_std[j])),
+      dob_sim = case_when(days == 0 ~ 1, days == 1 ~ 0.95, TRUE ~ 0),
+      score = 0.40 * last_sim + 0.30 * first_sim + 0.30 * dob_sim
+    ) %>%
+    filter(score > 0.95) %>%
+    transmute(record_id_a = a$record_id[i], record_id_b = b$record_id[j])
 
-### 4.a. Using the Documents as Data
+  links <- bind_rows(select(det$matches, record_id_a, record_id_b), auto) %>%
+    rename(trs_record_id = record_id_a, tea_record_id = record_id_b)
+  metrics <- assess_linkage_quality(links, key)$metrics$Value
+  counts <- det$summary$Matches
+  tibble(corruption_rate = rate,
+         rule_1 = counts[1], rule_2 = counts[2], rule_3 = counts[3],
+         probabilistic = nrow(auto), total_matches = nrow(links),
+         precision = metrics[1], recall = metrics[2], f1 = metrics[3])
+}
 
-The PDFs are useful for reading and reviewing the hearings, but they are not immediately ready for analysis as data. To analyze them as a corpus, I would extract the text and create a table with one row per hearing and fields such as package ID, title, date, committee, participants, and extracted text.
+result_10 <- run_linkage(0.10)
+result_20 <- run_linkage(0.20)
+result_40 <- run_linkage(0.40)
+comparison_results <- bind_rows(result_10, result_20, result_40)
+```
 
-I would then check and clean the extracted text. Page headers and footers, line breaks, tables, and speaker labels may need attention because they can affect searches and text analysis. I would also compare the extracted text with the original PDF to check for missing or incorrectly converted content.
+```{r}
+#| label: tbl-corruption
+#| tbl-cap: "Links by rule and combined performance against all 100 true pairs"
+comparison_results %>%
+  mutate(corruption_rate = sprintf("%.0f%%", 100 * corruption_rate)) %>%
+  knitr::kable(
+    col.names = c("Error rate", "Rule 1", "Rule 2", "Rule 3",
+                  "Probabilistic", "Total", "Precision", "Recall", "F1"),
+    digits = c(0, 0, 0, 0, 0, 0, 3, 3, 3)
+  )
+```
 
-### 4.b. Improving the Process
+Recall changed the most. As the error rate rose from 10% to 40%, recall fell from 99% to 93%, a decline of six percentage points. Precision stayed at 100%, and F1 fell from 0.995 to 0.964. Exact matches under Rule 1 dropped from 90 to 60. The other rules and probabilistic scoring recovered 33 additional pairs at the highest error rate, leaving seven true pairs unmatched. With the same acceptance threshold across runs, the method missed more people as errors increased but made no false links in these simulations.
 
-The ZIP package I inspected included the PDF as well as HTML and XML files, including MODS metadata. The metadata could be used to collect information such as titles and identifiers without opening each document. HTML or text files may also be easier to search and process than PDFs, so I would compare the available formats and choose the one best suited to the analysis.
+### 2b. Checking the full answer key
 
-I could also improve the search by applying committee and chamber fields to the API query, so that the API search more closely matches the website search. Keeping the query, package IDs, and download statuses in a log would make the process easier to review and reproduce.
+I returned to the 20% simulation. The workshop curve evaluates only the scoring step against all 100 true pairs. Its maximum recall is 7% because the deterministic rules have already removed 93 true pairs.
 
-### 4.c. What the API Provided
+```{r}
+#| label: baseline
+set.seed(42)
+trs_data <- create_trs_data(500)
+tea_data <- create_tea_data(
+  trs_data,
+  n = 500,
+  num_matches = 100,
+  corruption_rate = 0.20
+)
+validation_set <- create_validation_set(
+  trs_data, tea_data, num_matches = 100
+)
+det <- deterministic_linkage(
+  clean_records(trs_data),
+  clean_records(tea_data)
+)
+a <- det$remaining_a
+b <- det$remaining_b
+all_comparisons <- expand_grid(
+  i = seq_len(nrow(a)),
+  j = seq_len(nrow(b))
+) %>%
+  mutate(
+    record_id_a = a$record_id[i],
+    record_id_b = b$record_id[j],
+    last_sim = 1 - stringdist(
+      a$last_name_std[i], b$last_name_std[j], method = "jw"
+    ),
+    first_sim = 1 - stringdist(
+      a$first_name_std[i], b$first_name_std[j], method = "jw"
+    ),
+    days = abs(as.numeric(a$dob_std[i]) -
+                 as.numeric(b$dob_std[j])),
+    dob_sim = case_when(
+      days == 0 ~ 1,
+      days == 1 ~ 0.95,
+      TRUE ~ 0
+    ),
+    match_score = 0.40 * last_sim +
+      0.30 * first_sim +
+      0.30 * dob_sim
+  )
+```
 
-The API returned structured package metadata and download links, allowing me to search for and retrieve documents programmatically. It also supported paginated searches through the `offsetMark`, which can be used to request successive pages of results.
+```{r}
+#| label: key-check
+sensitivity_analysis <- function(all_comparisons, key) {
+
+  thresholds <- seq(0.70, 0.99, by = 0.05)
+
+  results <- tibble()
+
+  for (threshold in thresholds) {
+
+    test_matches <- all_comparisons %>%
+      filter(match_score >= threshold) %>%
+      select(record_id_a, record_id_b)
+
+    assessment <- key %>%
+      rename(
+        record_id_a = trs_record_id,
+        record_id_b = tea_record_id
+      ) %>%
+      full_join(
+        test_matches %>% mutate(our_match = TRUE),
+        by = c("record_id_a", "record_id_b")
+      ) %>%
+      mutate(
+        is_match = replace_na(is_match, FALSE),
+        our_match = replace_na(our_match, FALSE)
+      )
+
+    tp <- sum(assessment$is_match & assessment$our_match)
+    fp <- sum(!assessment$is_match & assessment$our_match)
+    fn <- sum(assessment$is_match & !assessment$our_match)
+
+    precision <- if (tp + fp > 0) tp / (tp + fp) else 0
+    recall <- if (tp + fn > 0) tp / (tp + fn) else 0
+    f1 <- if (precision + recall > 0) {
+      2 * precision * recall / (precision + recall)
+    } else 0
+
+    results <- bind_rows(results, tibble(
+      threshold = threshold,
+      num_matches = nrow(test_matches),
+      precision = precision,
+      recall = recall,
+      f1 = f1
+    ))
+  }
+
+  return(results)
+}
+original_results <- sensitivity_analysis(
+  all_comparisons,
+  validation_set %>% slice_head(n = 100)
+)
+full_results <- sensitivity_analysis(
+  all_comparisons,
+  validation_set
+)
+stopifnot(identical(original_results, full_results))
+knitr::kable(full_results, digits = 4)
+```
+
+All six points stayed fixed. The largest absolute change in precision, recall or F1 was zero because the first 100 rows comprise the entire key. In a longer file, truncating the key could count correct links outside the first 100 as errors and distort recall if the rows were sorted by match difficulty.
+
+### 2c. Blocking by surname initial
+
+The three rules removed 93 records from each file, leaving 407 on each side. I filtered the scored pairs to measure which candidates a block would exclude.
+
+```{r}
+#| label: blocking
+a <- a %>%
+  mutate(block_key = substr(last_name_std, 1, 1))
+b <- b %>%
+  mutate(block_key = substr(last_name_std, 1, 1))
+blocked_comparisons <- all_comparisons %>%
+  filter(a$block_key[i] == b$block_key[j])
+before_blocking <- nrow(all_comparisons)
+after_blocking <- nrow(blocked_comparisons)
+reduction_pct <- (
+  1 - after_blocking / before_blocking
+) * 100
+true_pairs <- validation_set %>%
+  filter(is_match) %>%
+  rename(
+    record_id_a = trs_record_id,
+    record_id_b = tea_record_id
+  )
+true_before <- all_comparisons %>%
+  semi_join(true_pairs,
+            by = c("record_id_a", "record_id_b"))
+true_after <- blocked_comparisons %>%
+  semi_join(true_pairs,
+            by = c("record_id_a", "record_id_b"))
+lost_matches <- true_before %>%
+  anti_join(true_after,
+            by = c("record_id_a", "record_id_b"))
+det_true <- det$matches %>%
+  semi_join(true_pairs,
+            by = c("record_id_a", "record_id_b"))
+recall_before <- (
+  nrow(det_true) +
+    sum(true_before$match_score > 0.95)
+) / nrow(true_pairs)
+recall_after <- (
+  nrow(det_true) +
+    sum(true_after$match_score > 0.95)
+) / nrow(true_pairs)
+recall_change <- recall_after - recall_before
+knitr::kable(tibble(
+  Stage = c("Before", "After"),
+  Candidates = c(before_blocking, after_blocking),
+  Remaining_true = c(nrow(true_before), nrow(true_after)),
+  Overall_recall = c(recall_before, recall_after)
+))
+stopifnot(nrow(lost_matches) == 0, recall_change == 0)
+```
+
+The block removed 146,619 of 165,649 candidates (88.51%). All seven remaining true pairs survived. Overall recall stayed at 97% with scores above 0.95. A production implementation could block before scoring to save work, though errors in the first letter would make some true pairs unreachable.
+
+### 2d. Estimating field weights
+
+I used exact agreement among 100 true and 249,900 unrelated pairs to estimate $m$ and $u$. I divided each $\log(m/u)$ by the sum of the three log ratios, then applied those weights to the original similarities.
+
+```{r}
+#| label: weights
+trs_clean <- clean_records(trs_data)
+tea_clean <- clean_records(tea_data)
+weight_pairs <- expand_grid(
+  i = seq_len(nrow(trs_clean)),
+  j = seq_len(nrow(tea_clean))
+) %>%
+  mutate(
+    record_id_a = trs_clean$record_id[i],
+    record_id_b = tea_clean$record_id[j],
+
+    last_agree =
+      trs_clean$last_name_std[i] ==
+      tea_clean$last_name_std[j],
+
+    first_agree =
+      trs_clean$first_name_std[i] ==
+      tea_clean$first_name_std[j],
+
+    dob_agree =
+      trs_clean$dob_std[i] ==
+      tea_clean$dob_std[j]
+  ) %>%
+  left_join(
+    true_pairs,
+    by = c("record_id_a", "record_id_b")
+  ) %>%
+  mutate(is_match = replace_na(is_match, FALSE))
+agreement_rates <- weight_pairs %>%
+  group_by(is_match) %>%
+  summarise(
+    n = n(),
+    last_name = mean(last_agree, na.rm = TRUE),
+    first_name = mean(first_agree, na.rm = TRUE),
+    dob = mean(dob_agree, na.rm = TRUE)
+  )
+m <- agreement_rates %>%
+  filter(is_match) %>%
+  select(last_name, first_name, dob) %>%
+  unlist()
+u <- agreement_rates %>%
+  filter(!is_match) %>%
+  select(last_name, first_name, dob) %>%
+  unlist()
+raw_weights <- log(m / u)
+new_weights <- raw_weights / sum(raw_weights)
+weight_comparison <- tibble(
+  variable = c("Last name", "First name", "DOB"),
+  original_weight = c(0.40, 0.30, 0.30),
+  raw_weight = as.numeric(raw_weights),
+  new_weight = as.numeric(new_weights)
+)
+knitr::kable(mutate(weight_comparison, m = unname(m), u = unname(u)),
+             digits = c(0, 3, 3, 3, 4, 6))
+```
+
+```{r}
+#| label: weight-test
+reweighted_comparisons <- all_comparisons %>%
+  mutate(
+    new_score =
+      new_weights["last_name"] * last_sim +
+      new_weights["first_name"] * first_sim +
+      new_weights["dob"] * dob_sim
+  )
+new_auto <- reweighted_comparisons %>%
+  filter(new_score > 0.95) %>%
+  select(record_id_a, record_id_b)
+new_links <- bind_rows(
+  det$matches %>%
+    select(record_id_a, record_id_b),
+  new_auto
+) %>%
+  rename(
+    trs_record_id = record_id_a,
+    tea_record_id = record_id_b
+  )
+new_quality <- assess_linkage_quality(
+  new_links,
+  validation_set
+)
+performance_comparison <- tibble(
+  method = c("Original weights", "Revised weights"),
+  precision = c(
+    result_20$precision,
+    new_quality$metrics$Value[1]
+  ),
+  recall = c(
+    result_20$recall,
+    new_quality$metrics$Value[2]
+  ),
+  f1 = c(
+    result_20$f1,
+    new_quality$metrics$Value[3]
+  )
+)
+knitr::kable(performance_comparison, digits = 3)
+```
+
+Birth dates agreed for 96% of true pairs but only about 0.0056% of unrelated pairs. Giving that field about 64.4% of the weight recovered three more true links at the same cutoff (>0.95). The key served both to estimate and evaluate these weights, so I kept the workshop weights for the separate calibration exercise.
+
+## 3. Calibration
+
+### 3a. Threshold curve
+
+At each cutoff I counted the 93 deterministic links together with every remaining pair scoring at least the cutoff. The report below displays the curve once, alongside the performance table.
+
+```{r}
+#| label: calibration
+thresholds <- seq(0.70, 0.99, by = 0.01)
+threshold_results <- map_dfr(thresholds, function(t) {
+
+  auto_matches <- all_comparisons %>%
+    filter(match_score >= t) %>%
+    select(record_id_a, record_id_b)
+
+  links <- bind_rows(
+    det$matches %>%
+      select(record_id_a, record_id_b),
+    auto_matches
+  ) %>%
+    distinct() %>%
+    rename(
+      trs_record_id = record_id_a,
+      tea_record_id = record_id_b
+    )
+
+  quality <- assess_linkage_quality(
+    links, validation_set
+  )
+
+  tibble(
+    threshold = t,
+    total_matches = nrow(links),
+    precision = quality$metrics$Value[1],
+    recall = quality$metrics$Value[2],
+    f1 = quality$metrics$Value[3]
+  )
+})
+chosen_threshold <- 0.90
+threshold_long <- threshold_results %>%
+  select(threshold, precision, recall, f1) %>%
+  pivot_longer(
+    cols = c(precision, recall, f1),
+    names_to = "metric",
+    values_to = "value"
+  )
+threshold_plot <- ggplot(
+  threshold_long,
+  aes(x = threshold, y = value,
+      color = metric, linetype = metric)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.8) +
+  geom_vline(
+    xintercept = chosen_threshold,
+    linetype = "dashed",
+    color = "black"
+  ) +
+  annotate(
+    "text",
+    x = 0.90, y = 0.50,
+    label = "Selected threshold = 0.90",
+    angle = 90,
+    vjust = -0.6,
+    size = 3.5
+  ) +
+  scale_color_manual(
+    values = c(
+      precision = "#0072B2",
+      recall = "#D55E00",
+      f1 = "#009E73"
+    ),
+    labels = c(
+      f1 = "F1",
+      precision = "Precision",
+      recall = "Recall"
+    )
+  ) +
+  scale_linetype_manual(
+    values = c(
+      precision = "solid",
+      recall = "dashed",
+      f1 = "dotdash"
+    ),
+    labels = c(
+      f1 = "F1",
+      precision = "Precision",
+      recall = "Recall"
+    )
+  ) +
+  scale_x_continuous(
+    breaks = seq(0.70, 1.00, 0.05)
+  ) +
+  scale_y_continuous(
+    limits = c(0, 1.05),
+    breaks = seq(0, 1, 0.2)
+  ) +
+  labs(
+    title = "Record Linkage Performance by Threshold",
+    x = "Matching Threshold",
+    y = "Metric Value",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(face = "bold")
+  )
+best <- filter(threshold_results, f1 == max(f1))
+knitr::kable(summarise(best, Lower = min(threshold), Upper = max(threshold),
+                       F1 = max(f1)), digits = 3)
+```
+
+### 3b. Choosing a threshold
+
+I prioritized precision because an incorrect link can attach someone else’s history to a person. A missed link understates overlap. I chose 0.90 near the middle of the 0.85–0.94 interval where both errors were zero.
+
+### 3c. Manual review
+
+A lower limit of 0.80 brings just three additional pairs into review. Lowering it to 0.70 would bring in 607, with no additional true matches in this run.
+
+```{r}
+#| label: review
+review_lower <- 0.80
+review_upper <- 0.90
+review_pairs <- all_comparisons %>%
+  filter(
+    match_score >= review_lower,
+    match_score < review_upper
+  ) %>%
+  left_join(
+    true_pairs,
+    by = c("record_id_a", "record_id_b")
+  ) %>%
+  mutate(
+    is_match = replace_na(is_match, FALSE)
+  )
+review_summary <- review_pairs %>%
+  summarise(
+    total_review = n(),
+    true_matches = sum(is_match),
+    false_matches = sum(!is_match),
+    true_match_share = mean(is_match)
+  )
+knitr::kable(review_summary)
+```
+
+None of the three pairs scoring at least 0.80 but below 0.90 was correct (0%). A reviewer should reject all three according to the key.
+
+## 4. Error analysis
+
+### 4a. Diagnosing false links and missed links
+
+```{r}
+#| label: confusion
+selected_auto <- all_comparisons %>%
+  filter(match_score >= chosen_threshold) %>%
+  select(record_id_a, record_id_b)
+selected_links <- bind_rows(
+  det$matches %>%
+    select(record_id_a, record_id_b),
+  selected_auto
+) %>%
+  distinct() %>%
+  mutate(predicted_match = TRUE)
+evaluation <- weight_pairs %>%
+  left_join(
+    selected_links,
+    by = c("record_id_a", "record_id_b")
+  ) %>%
+  mutate(
+    predicted_match = replace_na(predicted_match, FALSE),
+    outcome = case_when(
+      is_match & predicted_match ~ "TP",
+      !is_match & predicted_match ~ "FP",
+      is_match & !predicted_match ~ "FN",
+      TRUE ~ "TN"
+    )
+  )
+knitr::kable(table(Actual = evaluation$is_match, Predicted = evaluation$predicted_match))
+stopifnot(!any(evaluation$outcome %in% c("FP", "FN")))
+```
+
+At 0.90 there are zero examples in either error category, so ten examples of each cannot be drawn. The following stress tests use separate cutoffs. They do not describe errors at 0.90.
+
+#### Supplementary examples
+
+At 0.70 I examined the ten highest scoring false positives out of 607. The main field below is the largest weighted contribution to the mistaken link. At 0.99 all seven missed links differed only in surname. Inspection of the original simulated strings confirmed one letter substitution in each.
+
+```{r}
+#| label: diagnostics
+diagnostic_pairs <- all_comparisons %>%
+  left_join(
+    true_pairs,
+    by = c("record_id_a", "record_id_b")
+  ) %>%
+  mutate(
+    is_match = replace_na(is_match, FALSE)
+  )
+false_positives <- diagnostic_pairs %>%
+  filter(match_score >= 0.70, !is_match) %>%
+  arrange(desc(match_score)) %>%
+  slice_head(n = 10) %>%
+  select(
+    record_id_a, record_id_b,
+    last_sim, first_sim, dob_sim, match_score
+  )
+false_negatives <- diagnostic_pairs %>%
+  filter(match_score < 0.99, is_match) %>%
+  arrange(match_score) %>%
+  select(
+    record_id_a, record_id_b,
+    last_sim, first_sim, dob_sim, match_score
+  )
+examples <- bind_rows(
+  mutate(false_positives, Error = "FP", Cause = "Similar names",
+         Main = if_else(0.4 * last_sim >= 0.3 * first_sim, "Surname",
+                        if_else(first_sim == dob_sim, "First + DOB", "First"))),
+  mutate(false_negatives, Error = "FN", Cause = "Surname typo", Main = "Surname")
+)
+examples %>%
+  transmute(Error, TRS = record_id_a, TEA = record_id_b,
+            Surname = last_sim, First = first_sim, DOB = dob_sim,
+            Score = match_score, Main) %>% knitr::kable(digits = 3)
+knitr::kable(count(examples, Error, Cause))
+```
+
+Four sampled false positives matched on both names despite a birth date similarity of zero. Neither abbreviations nor date corruption explained any of the 17 selected examples.
+
+### 4b. Effect on the overlap count
+
+```{r}
+#| label: bias
+downstream_results <- evaluation %>%
+  summarise(
+    TP = sum(outcome == "TP"),
+    FP = sum(outcome == "FP"),
+    FN = sum(outcome == "FN"),
+    TN = sum(outcome == "TN")
+  ) %>%
+  mutate(
+    true_count = TP + FN,
+    estimated_count = TP + FP,
+    overestimation = FP,
+    underestimation = FN,
+    net_bias = FP - FN,
+    bias_percent = (net_bias / true_count) * 100
+  )
+downstream_results %>%
+  select(true_count, estimated_count, overestimation, underestimation, net_bias) %>%
+  knitr::kable()
+```
+
+False links add to the count and missed links subtract from it. Both contributions were zero at 0.90, giving zero net error (0%).
+
+### 4c. What scoring adds
+
+```{r}
+#| label: comparison
+det_links <- det$matches %>%
+  select(record_id_a, record_id_b) %>%
+  distinct() %>%
+  rename(
+    trs_record_id = record_id_a,
+    tea_record_id = record_id_b
+  )
+det_quality <- assess_linkage_quality(
+  det_links, validation_set
+)
+combined_links <- selected_links %>%
+  select(record_id_a, record_id_b) %>%
+  rename(
+    trs_record_id = record_id_a,
+    tea_record_id = record_id_b
+  )
+combined_quality <- assess_linkage_quality(
+  combined_links, validation_set
+)
+linkage_comparison <- tibble(
+  method = c("Deterministic only", "Combined linkage"),
+  total_matches = c(
+    nrow(det_links),
+    nrow(combined_links)
+  ),
+  precision = c(
+    det_quality$metrics$Value[1],
+    combined_quality$metrics$Value[1]
+  ),
+  recall = c(
+    det_quality$metrics$Value[2],
+    combined_quality$metrics$Value[2]
+  ),
+  f1 = c(
+    det_quality$metrics$Value[3],
+    combined_quality$metrics$Value[3]
+  )
+)
+additional_matches <- selected_auto %>%
+  left_join(
+    true_pairs,
+    by = c("record_id_a", "record_id_b")
+  ) %>%
+  mutate(is_match = replace_na(is_match, FALSE)) %>%
+  summarise(
+    total_added = n(),
+    true_added = sum(is_match),
+    false_added = sum(!is_match)
+  )
+knitr::kable(additional_matches)
+```
+
+Scoring recovered seven true links and added zero false links. Recall increased by seven percentage points while precision remained at 100%.
+
+## 5. Report | How many people appear in both files?
+
+The simulated Teacher Retirement System (TRS) and Texas Education Agency (TEA) files each contain 500 records. How many people appear in both? My estimate is **100 people**. The simulation gives us a way to check that answer because it records which entries belong to the same person. Every link I accepted was correct, and I found every person the files shared. That second check matters because one mistaken link and one missed link could cancel out in the total while leaving two individual decisions wrong.
+
+### How I reached the count
+
+I first standardized names and dates so that formatting differences would have less influence on the result. I then applied three rules in order. Matching on full name and birth date identified 80 people. Keeping the surname and birth date fixed but allowing just the first initial to agree found nine more. Requiring the full name while allowing a birth date difference of one day added another four. I removed records from further consideration as each rule found a link.
+
+That left 407 records on each side. Among the possible combinations, only seven pairs belonged together. Each of those seven had the same problem. One letter in the surname had changed, even though the first name and birth date agreed exactly. A rule requiring the same surname would miss every one of them.
+
+I therefore gave partial credit for similar spellings. The surname contributed 40% of the score, the first name 30% and the birth date 30%. A score of 0.90 was enough to accept a pair. This score measures agreement on the three fields. It does not mean there is a 90% chance that two records belong to one person.
+
+Precision tells us how many accepted links were correct. Recall tells us how many true links we recovered. F1 combines the two measures and falls when either one is low. The middle row uses the seven true pairs left after the rules as its recall denominator. The other two rows use all 100.
+
+```{r}
+#| label: performance
+prob_precision <- additional_matches$true_added /
+  additional_matches$total_added
+prob_recall <- additional_matches$true_added /
+  nrow(true_before)
+prob_f1 <- 2 * prob_precision * prob_recall /
+  (prob_precision + prob_recall)
+final_performance <- tibble(
+  method = c(
+    "Deterministic",
+    "Probabilistic (remaining pairs)",
+    "Combined"
+  ),
+  total_matches = c(
+    nrow(det_links),
+    nrow(selected_auto),
+    nrow(combined_links)
+  ),
+  precision = c(
+    det_quality$metrics$Value[1],
+    prob_precision,
+    combined_quality$metrics$Value[1]
+  ),
+  recall = c(
+    det_quality$metrics$Value[2],
+    prob_recall,
+    combined_quality$metrics$Value[2]
+  ),
+  f1 = c(
+    det_quality$metrics$Value[3],
+    prob_f1,
+    combined_quality$metrics$Value[3]
+  )
+)
+stopifnot(nrow(combined_links) == 100, !anyDuplicated(combined_links$trs_record_id),
+          !anyDuplicated(combined_links$tea_record_id), nrow(selected_auto) == 7)
+knitr::kable(final_performance, digits = 3,
+             col.names = c("Stage", "Links", "Precision", "Recall", "F1"))
+```
+
+### Choosing how much evidence to require
+
+I gave priority to precision. An incorrect link could attach a work history to the wrong person and affect how a researcher interprets that person’s record. Missing someone also matters because it lowers the estimated overlap. With these data, I could avoid both errors over a range of cutoffs.
+
+At 0.70, two identical names alone earned enough points to accept a pair, even when the birth dates were far apart. The result was 707 accepted pairs, including 607 false links. Some records appeared in multiple pairs, so treating each pair as a different person would compound the problem. At the other extreme, a cutoff of 0.99 lost all seven people whose surnames had spelling errors.
+
+```{r}
+#| label: fig-threshold
+#| fig-width: 8
+#| fig-height: 4.8
+#| fig-cap: "Combined performance across 30 thresholds. The vertical line marks 0.90. All three measures coincide from 0.85 through 0.94."
+#| fig-alt: "Precision rises sharply above 0.70. Recall stays at one until 0.95, then declines."
+print(threshold_plot)
+```
+
+Every cutoff tested from 0.85 through 0.94 recovered the same 100 correct links. I chose 0.90 because small changes in either direction left the result unchanged. I set aside scores from 0.80 up to, but excluding, 0.90 for human review. All three pairs in that range involved different people. Accepting them would have raised the count without finding anyone new.
+
+### What the result can tell us
+
+The exercise shows why a file can look accurate overall and still leave some people out. With the original cutoff above 0.95, raising the share of records selected for errors from 10% to 40% reduced the count from 99 to 93. Every accepted link was still correct. Checking only the links we made would have hidden the growing number of people we missed.
+
+People with common names may be easier to confuse with someone else. People whose names are entered inconsistently may be harder to find. If one group experiences more recording errors, researchers could underestimate its presence in both systems. Even a shortcut that worked here could reinforce that difference. Comparing only surnames with the same first letter kept all seven remaining true pairs, but a spelling error at the start of a surname could exclude someone before scoring begins.
+
+I trust the answer key for this exercise because the simulation created the shared records directly and preserved their order. A key that omitted a genuine pair could make a correct link look like a false positive. An incorrect pair in the key could reward a mistaken link and steer the choice of cutoff toward repeating it.
+
+Finally, the same simulated records helped me choose and evaluate the cutoff. Before applying it elsewhere, I would check a separate sample of accepted and rejected pairs against independently verified identities, including records with common names and inconsistent spellings. The count here describes overlap in two fictional files. It cannot establish how many actual Texas employees appear in both systems, why anyone is missing, or whether different groups have equal chances of being linked.
+
+
+## Data note
+
+**Source and selection.** Karl Ho’s workshop generator produced fictional files with seed 42. The first 100 shared records define the key. Only those pairs were eligible for corruption at 10%, 20%, or 40%. The analysis uses 20% unless indicated. The short name lists and fixed overlap omit many real patterns of missing information and changes in identity fields.
+
+**Method.** Three sequential rules precede scoring. The final count uses all remaining pairs, the original 0.40/0.30/0.30 weights and a cutoff of at least 0.90. Initial-letter blocking and alternative weights were separate experiments. The tables show only aggregate results or simulated pair IDs and similarities. No raw record files are written.
+
+## AI disclosure
+
+I used ChatGPT to assist with revising and debugging R code, refining my writing, and translating text.
