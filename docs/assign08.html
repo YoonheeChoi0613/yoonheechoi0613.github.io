@@ -300,7 +300,10 @@ window.Quarto = {
 <section id="setup" class="level2">
 <h2 class="anchored" data-anchor-id="setup">0. Setup</h2>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stderr">
 <pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.2.1     ✔ readr     2.2.0
@@ -313,7 +316,10 @@ window.Quarto = {
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringdist)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stderr">
 <pre><code>
 Attaching package: 'stringdist'
@@ -322,8 +328,11 @@ The following object is masked from 'package:tidyr':
 
     extract</code></pre>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(phonics)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stderr">
 <pre><code>
 Attaching package: 'data.table'
@@ -345,12 +354,18 @@ The following object is masked from 'package:base':
 
     %notin%</code></pre>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(logger)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">packageVersion</span>(<span class="st">"stringdist"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] '0.9.17'</code></pre>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">log_threshold</span>(WARN)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 </section>
 <section id="reading-responses" class="level2">
@@ -364,6 +379,8 @@ The following object is masked from 'package:base':
 <h3 class="anchored" data-anchor-id="a.-how-record-errors-affect-linkage">2a. How record errors affect linkage</h3>
 <p>I reset the random seed to 42 for each run and varied the share of true pairs selected for a name or birth date error. I kept the workshop’s three deterministic rules and scoring weights fixed. For the remaining pairs, I accepted scores above 0.95 and excluded pairs flagged for review.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>create_trs_data <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">n =</span> <span class="dv">500</span>) {</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  </span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  first_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"John"</span>, <span class="st">"Maria"</span>, <span class="st">"Robert"</span>, <span class="st">"Jennifer"</span>, <span class="st">"Michael"</span>, <span class="st">"Sarah"</span>,</span>
@@ -646,8 +663,11 @@ The following object is masked from 'package:base':
 <span id="cb10-280"><a href="#cb10-280" aria-hidden="true" tabindex="-1"></a>  </span>
 <span id="cb10-281"><a href="#cb10-281" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(results)</span>
 <span id="cb10-282"><a href="#cb10-282" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>clean_records <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">first_name_std =</span> <span class="fu">standardize_names</span>(first_name),</span>
@@ -693,8 +713,11 @@ The following object is masked from 'package:base':
 <span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>result_20 <span class="ot">&lt;-</span> <span class="fu">run_linkage</span>(<span class="fl">0.20</span>)</span>
 <span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>result_40 <span class="ot">&lt;-</span> <span class="fu">run_linkage</span>(<span class="fl">0.40</span>)</span>
 <span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>comparison_results <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(result_10, result_20, result_40)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>comparison_results <span class="sc">%&gt;%</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">corruption_rate =</span> <span class="fu">sprintf</span>(<span class="st">"%.0f%%"</span>, <span class="dv">100</span> <span class="sc">*</span> corruption_rate)) <span class="sc">%&gt;%</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
@@ -702,6 +725,7 @@ The following object is masked from 'package:base':
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"Probabilistic"</span>, <span class="st">"Total"</span>, <span class="st">"Precision"</span>, <span class="st">"Recall"</span>, <span class="st">"F1"</span>),</span>
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">digits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>)</span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div id="tbl-corruption" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-corruption-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -781,6 +805,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <h3 class="anchored" data-anchor-id="b.-checking-the-full-answer-key">2b. Checking the full answer key</h3>
 <p>I returned to the 20% simulation. The workshop curve evaluates only the scoring step against all 100 true pairs. Its maximum recall is 7% because the deterministic rules have already removed 93 true pairs.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>trs_data <span class="ot">&lt;-</span> <span class="fu">create_trs_data</span>(<span class="dv">500</span>)</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>tea_data <span class="ot">&lt;-</span> <span class="fu">create_tea_data</span>(</span>
@@ -822,8 +848,11 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>      <span class="fl">0.30</span> <span class="sc">*</span> first_sim <span class="sc">+</span></span>
 <span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>      <span class="fl">0.30</span> <span class="sc">*</span> dob_sim</span>
 <span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>sensitivity_analysis <span class="ot">&lt;-</span> <span class="cf">function</span>(all_comparisons, key) {</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  thresholds <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.70</span>, <span class="fl">0.99</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
@@ -881,6 +910,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb14-55"><a href="#cb14-55" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb14-56"><a href="#cb14-56" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(original_results, full_results))</span>
 <span id="cb14-57"><a href="#cb14-57" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(full_results, <span class="at">digits =</span> <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -945,6 +975,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <h3 class="anchored" data-anchor-id="c.-blocking-by-surname-initial">2c. Blocking by surname initial</h3>
 <p>The three rules removed 93 records from each file, leaving 407 on each side. I filtered the scored pairs to measure which candidates a block would exclude.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> a <span class="sc">%&gt;%</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">block_key =</span> <span class="fu">substr</span>(last_name_std, <span class="dv">1</span>, <span class="dv">1</span>))</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> b <span class="sc">%&gt;%</span></span>
@@ -989,6 +1021,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb15-42"><a href="#cb15-42" aria-hidden="true" tabindex="-1"></a>  <span class="at">Remaining_true =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(true_before), <span class="fu">nrow</span>(true_after)),</span>
 <span id="cb15-43"><a href="#cb15-43" aria-hidden="true" tabindex="-1"></a>  <span class="at">Overall_recall =</span> <span class="fu">c</span>(recall_before, recall_after)</span>
 <span id="cb15-44"><a href="#cb15-44" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1015,7 +1048,10 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">nrow</span>(lost_matches) <span class="sc">==</span> <span class="dv">0</span>, recall_change <span class="sc">==</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <p>The block removed 146,619 of 165,649 candidates (88.51%). All seven remaining true pairs survived. Overall recall stayed at 97% with scores above 0.95. A production implementation could block before scoring to save work, though errors in the first letter would make some true pairs unreachable.</p>
 </section>
@@ -1023,6 +1059,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <h3 class="anchored" data-anchor-id="d.-estimating-field-weights">2d. Estimating field weights</h3>
 <p>I used exact agreement among 100 true and 249,900 unrelated pairs to estimate <span class="math inline">\(m\)</span> and <span class="math inline">\(u\)</span>. I divided each <span class="math inline">\(\log(m/u)\)</span> by the sum of the three log ratios, then applied those weights to the original similarities.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>trs_clean <span class="ot">&lt;-</span> <span class="fu">clean_records</span>(trs_data)</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>tea_clean <span class="ot">&lt;-</span> <span class="fu">clean_records</span>(tea_data)</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>weight_pairs <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(</span>
@@ -1076,6 +1114,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb17-51"><a href="#cb17-51" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb17-52"><a href="#cb17-52" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">mutate</span>(weight_comparison, <span class="at">m =</span> <span class="fu">unname</span>(m), <span class="at">u =</span> <span class="fu">unname</span>(u)),</span>
 <span id="cb17-53"><a href="#cb17-53" aria-hidden="true" tabindex="-1"></a>             <span class="at">digits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">6</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1118,6 +1157,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 </div>
 </div>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>reweighted_comparisons <span class="ot">&lt;-</span> all_comparisons <span class="sc">%&gt;%</span></span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">new_score =</span></span>
@@ -1157,6 +1198,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb18-39"><a href="#cb18-39" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(performance_comparison, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1193,6 +1235,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <h3 class="anchored" data-anchor-id="a.-threshold-curve">3a. Threshold curve</h3>
 <p>At each cutoff I counted the 93 deterministic links together with every remaining pair scoring at least the cutoff. The report below displays the curve once, alongside the performance table.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>thresholds <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.70</span>, <span class="fl">0.99</span>, <span class="at">by =</span> <span class="fl">0.01</span>)</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>threshold_results <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(thresholds, <span class="cf">function</span>(t) {</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1297,6 +1341,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb19-102"><a href="#cb19-102" aria-hidden="true" tabindex="-1"></a>best <span class="ot">&lt;-</span> <span class="fu">filter</span>(threshold_results, f1 <span class="sc">==</span> <span class="fu">max</span>(f1))</span>
 <span id="cb19-103"><a href="#cb19-103" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">summarise</span>(best, <span class="at">Lower =</span> <span class="fu">min</span>(threshold), <span class="at">Upper =</span> <span class="fu">max</span>(threshold),</span>
 <span id="cb19-104"><a href="#cb19-104" aria-hidden="true" tabindex="-1"></a>                       <span class="at">F1 =</span> <span class="fu">max</span>(f1)), <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1325,6 +1370,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <h3 class="anchored" data-anchor-id="c.-manual-review">3c. Manual review</h3>
 <p>A lower limit of 0.80 brings just three additional pairs into review. Lowering it to 0.70 would bring in 607, with no additional true matches in this run.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>review_lower <span class="ot">&lt;-</span> <span class="fl">0.80</span></span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>review_upper <span class="ot">&lt;-</span> <span class="fl">0.90</span></span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>review_pairs <span class="ot">&lt;-</span> all_comparisons <span class="sc">%&gt;%</span></span>
@@ -1347,6 +1394,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">true_match_share =</span> <span class="fu">mean</span>(is_match)</span>
 <span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(review_summary)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1376,6 +1424,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <section id="a.-diagnosing-false-links-and-missed-links" class="level3">
 <h3 class="anchored" data-anchor-id="a.-diagnosing-false-links-and-missed-links">4a. Diagnosing false links and missed links</h3>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>selected_auto <span class="ot">&lt;-</span> all_comparisons <span class="sc">%&gt;%</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(match_score <span class="sc">&gt;=</span> chosen_threshold) <span class="sc">%&gt;%</span></span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(record_id_a, record_id_b)</span>
@@ -1401,6 +1451,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">table</span>(<span class="at">Actual =</span> evaluation<span class="sc">$</span>is_match, <span class="at">Predicted =</span> evaluation<span class="sc">$</span>predicted_match))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1424,13 +1475,18 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="sc">!</span><span class="fu">any</span>(evaluation<span class="sc">$</span>outcome <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"FP"</span>, <span class="st">"FN"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 </div>
 <p>At 0.90 there are zero examples in either error category, so ten examples of each cannot be drawn. The following stress tests use separate cutoffs. They do not describe errors at 0.90.</p>
 <section id="supplementary-examples" class="level4">
 <h4 class="anchored" data-anchor-id="supplementary-examples">Supplementary examples</h4>
 <p>At 0.70 I examined the ten highest scoring false positives out of 607. The main field below is the largest weighted contribution to the mistaken link. At 0.99 all seven missed links differed only in surname. Inspection of the original simulated strings confirmed one letter substitution in each.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>diagnostic_pairs <span class="ot">&lt;-</span> all_comparisons <span class="sc">%&gt;%</span></span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    true_pairs,</span>
@@ -1464,6 +1520,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb23-31"><a href="#cb23-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(Error, <span class="at">TRS =</span> record_id_a, <span class="at">TEA =</span> record_id_b,</span>
 <span id="cb23-32"><a href="#cb23-32" aria-hidden="true" tabindex="-1"></a>            <span class="at">Surname =</span> last_sim, <span class="at">First =</span> first_sim, <span class="at">DOB =</span> dob_sim,</span>
 <span id="cb23-33"><a href="#cb23-33" aria-hidden="true" tabindex="-1"></a>            <span class="at">Score =</span> match_score, Main) <span class="sc">%&gt;%</span> knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1652,7 +1709,10 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 </tbody>
 </table>
 </div>
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">count</span>(examples, Error, Cause))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1683,6 +1743,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <section id="b.-effect-on-the-overlap-count" class="level3">
 <h3 class="anchored" data-anchor-id="b.-effect-on-the-overlap-count">4b. Effect on the overlap count</h3>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>downstream_results <span class="ot">&lt;-</span> evaluation <span class="sc">%&gt;%</span></span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">TP =</span> <span class="fu">sum</span>(outcome <span class="sc">==</span> <span class="st">"TP"</span>),</span>
@@ -1701,6 +1763,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>downstream_results <span class="sc">%&gt;%</span></span>
 <span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(true_count, estimated_count, overestimation, underestimation, net_bias) <span class="sc">%&gt;%</span></span>
 <span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <colgroup>
@@ -1736,6 +1799,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <section id="c.-what-scoring-adds" class="level3">
 <h3 class="anchored" data-anchor-id="c.-what-scoring-adds">4c. What scoring adds</h3>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>det_links <span class="ot">&lt;-</span> det<span class="sc">$</span>matches <span class="sc">%&gt;%</span></span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(record_id_a, record_id_b) <span class="sc">%&gt;%</span></span>
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>() <span class="sc">%&gt;%</span></span>
@@ -1786,6 +1851,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb26-48"><a href="#cb26-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">false_added =</span> <span class="fu">sum</span>(<span class="sc">!</span>is_match)</span>
 <span id="cb26-49"><a href="#cb26-49" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb26-50"><a href="#cb26-50" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(additional_matches)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1818,6 +1884,8 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <p>I therefore gave partial credit for similar spellings. The surname contributed 40% of the score, the first name 30% and the birth date 30%. A score of 0.90 was enough to accept a pair. This score measures agreement on the three fields. It does not mean there is a 90% chance that two records belong to one person.</p>
 <p>Precision tells us how many accepted links were correct. Recall tells us how many true links we recovered. F1 combines the two measures and falls when either one is low. The middle row uses the seven true pairs left after the rules as its recall denominator. The other two rows use all 100.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>prob_precision <span class="ot">&lt;-</span> additional_matches<span class="sc">$</span>true_added <span class="sc">/</span></span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  additional_matches<span class="sc">$</span>total_added</span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>prob_recall <span class="ot">&lt;-</span> additional_matches<span class="sc">$</span>true_added <span class="sc">/</span></span>
@@ -1855,6 +1923,7 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <span id="cb27-35"><a href="#cb27-35" aria-hidden="true" tabindex="-1"></a>          <span class="sc">!</span><span class="fu">anyDuplicated</span>(combined_links<span class="sc">$</span>tea_record_id), <span class="fu">nrow</span>(selected_auto) <span class="sc">==</span> <span class="dv">7</span>)</span>
 <span id="cb27-36"><a href="#cb27-36" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(final_performance, <span class="at">digits =</span> <span class="dv">3</span>,</span>
 <span id="cb27-37"><a href="#cb27-37" aria-hidden="true" tabindex="-1"></a>             <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Stage"</span>, <span class="st">"Links"</span>, <span class="st">"Precision"</span>, <span class="st">"Recall"</span>, <span class="st">"F1"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
 <thead>
@@ -1898,7 +1967,10 @@ Table&nbsp;1: Links by rule and combined performance against all 100 true pairs
 <p>I gave priority to precision. An incorrect link could attach a work history to the wrong person and affect how a researcher interprets that person’s record. Missing someone also matters because it lowers the estimated overlap. With these data, I could avoid both errors over a range of cutoffs.</p>
 <p>At 0.70, two identical names alone earned enough points to accept a pair, even when the birth dates were far apart. The result was 707 accepted pairs, including 607 false links. Some records appeared in multiple pairs, so treating each pair as a different person would compound the problem. At the other extreme, a cutoff of 0.99 lost all seven people whose surnames had spelling errors.</p>
 <div class="cell">
+<details class="code-fold">
+<summary>Show R code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(threshold_plot)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output-display">
 <div id="fig-threshold" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Precision rises sharply above 0.70. Recall stays at one until 0.95, then declines.">
 <figure class="quarto-float quarto-float-fig figure">

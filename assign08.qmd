@@ -2,7 +2,11 @@
 title: "Assignment 8"
 subtitle: "Record Linkage"
 author: "Yoonhee Choi"
-format: html
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-summary: "Show R code"
 ---
 
 ## 0. Setup
